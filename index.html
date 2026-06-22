@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="theme-color" content="#1565C0"/>
+  <title>Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #1565C0;
+      --primary-dark: #003c8f;
+      --surface: #FAFAFA;
+      --ripple: rgba(21,101,192,0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #EEEEEE;
+      font-family: 'Roboto', sans-serif;
+      user-select: none;
+    }
+
+    /* Full screen layout */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* App Bar */
+    .app-bar {
+      height: 56px;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .app-bar .app-name {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 500;
+      flex: 1;
+    }
+    .app-bar .menu-icon {
+      color: rgba(255,255,255,0.85);
+      font-size: 22px;
+      cursor: pointer;
+      width: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .app-bar .menu-icon span {
+      display: block;
+      width: 4px; height: 4px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 50%;
+      margin: 0 auto;
+    }
+
+    /* Display */
+    .display {
+      background: var(--primary);
+      padding: 10px 20px 14px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .display .expr {
+      color: rgba(255,255,255,0.6);
+      font-size: 15px;
+      font-weight: 300;
+      min-height: 22px;
+      word-break: break-all;
+    }
+    .display .number {
+      color: #fff;
+      font-size: 52px;
+      font-weight: 300;
+      line-height: 1.1;
+      word-break: break-all;
+    }
+
+    /* Button Grid — fills remaining space */
+    .btn-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 1px;
+      background: #BDBDBD;
+      min-height: 0; /* important for flex shrink */
+    }
+
+    .btn {
+      background: var(--surface);
+      border: none;
+      font-family: 'Roboto', sans-serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: #212121;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.08s;
+    }
+    .btn:active { background: #E3F2FD; }
+    .btn.op    { color: var(--primary); font-weight: 500; }
+    .btn.fn    { color: #E53935; font-size: 18px; }
+    .btn.eq    { background: var(--primary); color: #fff; font-size: 28px; }
+    .btn.eq:active { background: var(--primary-dark); }
+
+    /* Ripple */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--ripple);
+      transform: scale(0);
+      animation: rpl 0.4s linear;
+      pointer-events: none;
+    }
+    @keyframes rpl { to { transform: scale(4); opacity: 0; } }
+
+    /* ── AdMob Banner FIXED at bottom ── */
+    .admob-bar {
+      flex-shrink: 0;
+      height: 60px;
+      background: #fff;
+      border-top: 1px solid #E0E0E0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .admob-inner {
+      width: 320px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #E0E0E0;
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+    .ad-icon {
+      width: 40px; height: 40px;
+      margin: 0 8px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .ad-text { flex: 1; overflow: hidden; padding-right: 4px; }
+    .ad-text .t1 { font-size: 12px; font-weight: 700; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: Roboto,sans-serif; }
+    .ad-text .t2 { font-size: 10px; color: #555; white-space: nowrap; font-family: Roboto,sans-serif; margin-top: 1px; }
+    .ad-text .t3 { font-size: 9px; color: #F9A825; margin-top: 1px; font-family: Roboto,sans-serif; }
+    .ad-btn {
+      background: #1A73E8;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: Roboto,sans-serif;
+      padding: 7px 9px;
+      border-radius: 4px;
+      margin-right: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .ad-badge {
+      position: absolute;
+      top: 2px; right: 2px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid #FBBC04;
+      border-radius: 2px;
+      font-size: 7px;
+      color: #5F6368;
+      padding: 0 2px;
+      line-height: 11px;
+      font-family: Roboto,sans-serif;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- App Bar -->
+  <div class="app-bar">
+    <span class="app-name">Calculator</span>
+    <div class="menu-icon"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- Display -->
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="number" id="num">0</div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-grid">
+    <button class="btn fn" onclick="act('AC')">AC</button>
+    <button class="btn fn" onclick="act('sign')">+/−</button>
+    <button class="btn fn" onclick="act('%')">%</button>
+    <button class="btn op" onclick="act('/')">÷</button>
+
+    <button class="btn" onclick="act('7')">7</button>
+    <button class="btn" onclick="act('8')">8</button>
+    <button class="btn" onclick="act('9')">9</button>
+    <button class="btn op" onclick="act('*')">×</button>
+
+    <button class="btn" onclick="act('4')">4</button>
+    <button class="btn" onclick="act('5')">5</button>
+    <button class="btn" onclick="act('6')">6</button>
+    <button class="btn op" onclick="act('-')">−</button>
+
+    <button class="btn" onclick="act('1')">1</button>
+    <button class="btn" onclick="act('2')">2</button>
+    <button class="btn" onclick="act('3')">3</button>
+    <button class="btn op" onclick="act('+')">+</button>
+
+    <button class="btn" style="grid-column:span 2" onclick="act('0')">0</button>
+    <button class="btn" onclick="act('.')">.</button>
+    <button class="btn eq" onclick="act('=')">=</button>
+  </div>
+
+  <!-- AdMob Banner — always at bottom -->
+  <div class="admob-bar">
+    <div class="admob-inner">
+      <div class="ad-icon" id="ad-icon">🎮</div>
+      <div class="ad-text">
+        <div class="t1" id="ad-title">Subway Surfers</div>
+        <div class="t2" id="ad-desc">World's most downloaded game!</div>
+        <div class="t3">★★★★★ &nbsp;4.8 · Free</div>
+      </div>
+      <div class="ad-btn" id="ad-cta">Install</div>
+      <div class="ad-badge">Ad</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Rotate Ads ──
+  const ads = [
+    { icon:'🎮', bg:'linear-gradient(135deg,#4285F4,#0F9D58)', title:'Subway Surfers',    desc:"World's most downloaded game!",  cta:'Install'  },
+    { icon:'🎵', bg:'linear-gradient(135deg,#1DB954,#191414)', title:'Spotify Music',      desc:'Listen to any song, anytime.',    cta:'Get App'  },
+    { icon:'🛒', bg:'linear-gradient(135deg,#FF9900,#232F3E)', title:'Amazon Shopping',    desc:'Big deals on millions of items!', cta:'Shop Now' },
+    { icon:'🍭', bg:'linear-gradient(135deg,#FF6B6B,#FFD93D)', title:'Candy Crush Saga',   desc:'The #1 puzzle game — free!',      cta:'Install'  },
+    { icon:'💳', bg:'linear-gradient(135deg,#5F6368,#4285F4)', title:'Google Pay',         desc:'Pay, send & earn rewards.',       cta:'Get App'  },
+    { icon:'📺', bg:'linear-gradient(135deg,#FF0000,#282828)', title:'YouTube',            desc:'Watch videos anywhere, anytime.', cta:'Open App' },
+  ];
+  let adIdx = 0;
+  function rotateAd() {
+    const a = ads[adIdx++ % ads.length];
+    const icon = document.getElementById('ad-icon');
+    icon.textContent = a.icon;
+    icon.style.background = a.bg;
+    document.getElementById('ad-title').textContent = a.title;
+    document.getElementById('ad-desc').textContent  = a.desc;
+    document.getElementById('ad-cta').textContent   = a.cta;
+  }
+  rotateAd();
+  setInterval(rotateAd, 6000);
+
+  // ── Ripple ──
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('pointerdown', function(e) {
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      const rect = this.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+      this.appendChild(r);
+      setTimeout(() => r.remove(), 450);
+    });
+  });
+
+  // ── Calculator ──
+  let expr = '', justCalc = false;
+  const $num  = document.getElementById('num');
+  const $expr = document.getElementById('expr');
+
+  function act(k) {
+    if (k === 'AC')   { expr=''; justCalc=false; $num.textContent='0'; $expr.textContent=''; return; }
+    if (k === 'sign') { if(expr){ expr=expr.startsWith('-')?expr.slice(1):'-'+expr; $num.textContent=expr; } return; }
+    if (k === '%')    { if(expr){ try{expr=String(parseFloat(expr)/100); $num.textContent=expr;}catch(e){} } return; }
+    if (k === '=') {
+      if (!expr) return;
+      try {
+        $expr.textContent = expr + ' =';
+        let r = Function('"use strict";return(' + expr + ')')();
+        r = parseFloat(r.toPrecision(12));
+        $num.textContent = isFinite(r) ? r : 'Error';
+        expr = isFinite(r) ? String(r) : '';
+      } catch(e) { $num.textContent='Error'; expr=''; }
+      justCalc = true; return;
+    }
+    if (justCalc && /[0-9.]/.test(k)) { expr=''; justCalc=false; }
+    if (k==='.' && expr.split(/[+\-*/]/).pop().includes('.')) return;
+    expr += k;
+    $num.textContent = expr;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key==='/')      { e.preventDefault(); act('/'); return; }
+    if (e.key==='Backspace') { expr=expr.slice(0,-1); $num.textContent=expr||'0'; return; }
+    const map={'0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+               '+':'+','-':'-','*':'*','.':'.','Enter':'=','=':'=','Escape':'AC'};
+    if (map[e.key]) act(map[e.key]);
+  });
+</script>
+</body>
+</html>
